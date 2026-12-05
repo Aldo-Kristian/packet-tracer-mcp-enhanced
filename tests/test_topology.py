@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import json
+import shutil
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -126,6 +130,71 @@ class ScriptBuilderTests(unittest.TestCase):
         self.assertIn("ipc.network().getLinkCount()", script)
         self.assertIn("getOwnerDevice().getName()", script)
         self.assertIn(r"C:\\Temp\\pt links.json", script)
+
+    def test_link_script_guards_non_link_objects(self) -> None:
+        script = ScriptBuilder().topology_links_script("ignored.json")
+        self.assertIn("cls==='Antenna'", script)
+        self.assertIn("typeof l.getPort1!=='function'", script)
+
+    def test_link_script_skips_antenna_and_keeps_cables(self) -> None:
+        """ISSUE-002: a 3702i adds an 'Antenna' link without getPort1.
+
+        Execute the generated script under Node with a fake PT: the antenna and
+        an object that is not a link must be skipped, while real cable links
+        (including an AP-to-switch cable) must still be reported.
+        """
+        node = shutil.which("node")
+        if node is None:
+            self.skipTest("Node.js is required to execute the generated script")
+
+        script = ScriptBuilder().topology_links_script("ignored.json")
+        harness = r"""
+const ap = {getOwnerDevice: () => ({getName: () => "AP1"}), getName: () => "GigabitEthernet0"};
+const sw = {getOwnerDevice: () => ({getName: () => "SW1"}), getName: () => "FastEthernet0/1"};
+const pc = {getOwnerDevice: () => ({getName: () => "PC1"}), getName: () => "FastEthernet0"};
+const cable = {getClassName: () => "Cable", getConnectionType: () => 8100,
+  getPort1: () => ap, getPort2: () => sw};
+const antenna = {getClassName: () => "Antenna", getConnectionType: () => 8109,
+  getPort: () => ap};
+const junk = {};
+const cableWithoutClass = {getConnectionType: () => 8101,
+  getPort1: () => sw, getPort2: () => pc};
+const links = [cable, antenna, junk, cableWithoutClass];
+globalThis.__written = null;
+globalThis.ipc = {
+  network: () => ({getLinkCount: () => links.length, getLinkAt: (i) => links[i]}),
+  systemFileManager: () => ({writePlainTextToFile: (p, t) => { globalThis.__written = t; }})
+};
+""" + script + "\nconsole.log(globalThis.__written);\n"
+
+        with tempfile.TemporaryDirectory() as tmp:
+            harness_path = Path(tmp) / "harness.js"
+            harness_path.write_text(harness, encoding="utf-8")
+            proc = subprocess.run(
+                [node, str(harness_path)], capture_output=True, text=True, timeout=30
+            )
+
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        payload = json.loads(proc.stdout)
+        self.assertEqual(
+            payload["links"],
+            [
+                {
+                    "type": 8100,
+                    "device1": "AP1",
+                    "port1": "GigabitEthernet0",
+                    "device2": "SW1",
+                    "port2": "FastEthernet0/1",
+                },
+                {
+                    "type": 8101,
+                    "device1": "SW1",
+                    "port1": "FastEthernet0/1",
+                    "device2": "PC1",
+                    "port2": "FastEthernet0",
+                },
+            ],
+        )
 
     def test_remove_device_uses_logical_workspace(self) -> None:
         script = ScriptBuilder().remove_device("PC1")

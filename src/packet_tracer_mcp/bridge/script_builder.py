@@ -235,17 +235,30 @@ class ScriptBuilder:
         )
 
     def topology_links_script(self, result_path: str) -> str:
-        """Dump cables and their endpoints to a JSON file from inside PT."""
+        """Dump cables and their endpoints to a JSON file from inside PT.
+
+        PT counts a lightweight AP's radio signal as a link (Link class
+        ``Antenna``): it has ``getPort()`` but no ``getPort1``/``getPort2``, so
+        an unguarded dump throws and kills Bridge polling (ISSUE-002). Skip only
+        objects that are not cable links; a cabled AP-to-switch link has both
+        port getters and is still reported.
+        """
         return (
             "var o={links:[]};"
             "var n=ipc.network().getLinkCount();"
             "for(var i=0;i<n;i++){"
             "var l=ipc.network().getLinkAt(i);"
+            "if(!l)continue;"
+            "var cls='';try{cls=String(l.getClassName());}catch(e){}"
+            "if(cls==='Antenna')continue;"
+            "if(typeof l.getPort1!=='function'||typeof l.getPort2!=='function')continue;"
+            "try{"
             "var p1=l.getPort1();"
             "var p2=l.getPort2();"
             "o.links.push({type:l.getConnectionType(),"
             "device1:p1.getOwnerDevice().getName(),port1:p1.getName(),"
             "device2:p2.getOwnerDevice().getName(),port2:p2.getName()});"
+            "}catch(e){}"
             "}"
             f"ipc.systemFileManager().writePlainTextToFile({_js(str(result_path))},JSON.stringify(o));"
         )
