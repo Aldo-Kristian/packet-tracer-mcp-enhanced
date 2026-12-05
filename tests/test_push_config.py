@@ -325,6 +325,104 @@ def test_unknown_in_global_is_sent_with_inferred_flag():
     assert plan.lines[0].flag == "dugaan"
 
 
+def test_ip_routing_is_a_known_global_command():
+    plan = build_plan(make_source(["ip routing", "hostname CORE-SW1"]))
+    assert plan.lines[0].action == "send"
+    assert plan.lines[0].mode == "global"
+    assert plan.lines[0].flag == ""
+    assert plan.lines[1].mode == "global"
+
+
+def test_dhcp_snooping_global_commands_stay_global():
+    plan = build_plan(
+        make_source(
+            [
+                "ip dhcp snooping",
+                "ip dhcp snooping vlan 10,95",
+                "no ip dhcp snooping information option",
+            ]
+        )
+    )
+    assert all(line.action == "send" for line in plan.lines)
+    assert all(line.mode == "global" for line in plan.lines)
+    assert all(line.flag == "" for line in plan.lines)
+
+
+def test_dhcp_snooping_interface_commands_keep_submode():
+    plan = build_plan(
+        make_source(
+            [
+                "interface GigabitEthernet0/1",
+                "switchport mode trunk",
+                "ip dhcp snooping trust",
+                "no shutdown",
+                "exit",
+                "interface FastEthernet0/11",
+                "switchport mode access",
+                "ip dhcp snooping limit rate 15",
+                "no shutdown",
+                "exit",
+                "hostname AFTER",
+            ]
+        )
+    )
+    trust = plan.lines[2]
+    assert (trust.action, trust.mode, trust.state_after) == ("send", "", "submode")
+    assert plan.lines[3].action == "send" and plan.lines[3].mode == ""
+    assert plan.lines[4].action == "send" and plan.lines[4].flag == "exit-submode"
+    limit = plan.lines[7]
+    assert (limit.action, limit.mode, limit.state_after) == ("send", "", "submode")
+    assert plan.lines[8].action == "send" and plan.lines[8].mode == ""
+    assert plan.lines[9].flag == "exit-submode"
+    assert plan.lines[10].mode == "global"
+    assert not any(
+        line.flag in {"dugaan", "tidak pasti", "sub-mode di luar sub-mode", "exit-global"}
+        for line in plan.lines
+    )
+
+
+def test_ipv6_access_list_block_enters_submode():
+    plan = build_plan(
+        make_source(
+            [
+                "ipv6 access-list V6_CLIENT_IN",
+                "permit icmp any any",
+                "permit udp any eq 546 any eq 547",
+                "deny ipv6 any any",
+                "exit",
+                "interface Vlan10",
+                "ipv6 traffic-filter V6_CLIENT_IN in",
+                "exit",
+            ]
+        )
+    )
+    acl = plan.lines[0]
+    assert acl.action == "send"
+    assert acl.enters_submode == "ipv6_acl"
+    assert all(plan.lines[i].action == "send" and plan.lines[i].mode == "" for i in (1, 2, 3))
+    assert plan.lines[4].flag == "exit-submode"
+    assert plan.lines[5].enters_submode == "interface"
+    assert plan.lines[6].action == "send" and plan.lines[6].mode == ""
+    assert plan.lines[7].flag == "exit-submode"
+    assert not any(line.flag == "sub-mode di luar sub-mode" for line in plan.lines)
+
+
+def test_unknown_line_is_still_flagged_after_known_blocks():
+    plan = build_plan(
+        make_source(
+            [
+                "ip routing",
+                "ipv6 access-list V6_CLIENT_IN",
+                "permit icmp any any",
+                "exit",
+                "frobnicate 1",
+            ]
+        )
+    )
+    assert plan.lines[-1].action == "send"
+    assert plan.lines[-1].flag == "dugaan"
+
+
 def test_exit_at_global_is_skipped_unless_it_is_the_last_line():
     plan = build_plan(make_source(["hostname R1", "exit", "hostname R2"]))
     assert plan.lines[1].action == "skip"
