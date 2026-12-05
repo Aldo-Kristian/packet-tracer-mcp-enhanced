@@ -35,6 +35,8 @@ Thumbs.db
 opencode.mcp.json
 exports/
 projects/.last_plan.json
+dev-test/
+configs-test/
 
 # Bridge tokens
 pt-mcp-bridge-*.token
