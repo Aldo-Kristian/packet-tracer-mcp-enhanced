@@ -101,11 +101,44 @@ Allowed browser origins are:
 
 - `null` (file/custom-scheme webviews)
 - `this-sm:`, `file:`, `qrc:`
+- the exact Builder-MCP webview origin
+  `pt-sm://net.kimknight.ptbuilder` (case-sensitive exact match only)
 - `http://127.0.0.1:<bridge-port>` and `http://localhost:<bridge-port>`
 
 Any other `Origin` receives `403`. The bridge never emits
 `Access-Control-Allow-Origin: *`; it echoes the exact allowed origin and sends
 `Vary: Origin`.
+
+The `pt-sm://net.kimknight.ptbuilder` rule was added because the Builder-MCP
+webview loads `mcpbridge.html` from that custom scheme and its XHR to
+`/next` sends that origin. It is a **single exact equality check**, not a
+prefix rule. Lookalikes such as
+`pt-sm://net.kimknight.ptbuilder.evil`, `pt-sm://evil`, uppercase
+`PT-SM://...`, or `pt-sm://net.kimknight.ptbuilder/x` are rejected.
+
+### Rejected-origin logging
+
+When an origin is rejected, the bridge logs at `INFO`:
+
+- the rejected `Origin` value, truncated to at most 100 characters;
+- the cumulative rejection count for that origin;
+- no other headers and no token values.
+
+Logging is rate-limited to at most **one line per 30 seconds per origin** so a
+500 ms polling loop cannot flood the log. Counts still increase while logging
+is suppressed.
+
+### Forged Origin caveat
+
+`Origin` is not authentication. A non-browser client can forge any header,
+including the exact Builder-MCP origin. The origin allow-list only protects
+against browser pages, CSRF, and DNS-rebinding style attacks. It does not
+replace:
+
+- loopback-only binding;
+- the queue token when `/queue` is enabled;
+- the per-process `/shutdown` token;
+- the local UI token.
 
 ### Residual risk: `Origin: null`
 

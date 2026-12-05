@@ -433,6 +433,14 @@ minute, so `/status` shows disconnected/slow and the UI returns 503.
 - A future `Builder-MCP.pts` change could keep the webview active so this
   manual recovery is not needed. That changes the core extension and requires
   separate approval; it is not implemented here.
+- The bridge accepts the **exact** Builder-MCP webview origin
+  `pt-sm://net.kimknight.ptbuilder` (case-sensitive, no prefix). Lookalike
+  origins are rejected with 403 before `/next` updates `last_poll_ago`.
+  Rejections are logged at `INFO` at most once per 30 seconds per origin.
+  If `/status` shows `last_poll_ago:null`, check the bridge log for
+  `Bridge rejected Origin ...`; do not broaden the allow-list. For this
+  origin-only fix, the MCP server/OpenCode must be restarted so it loads the
+  new rule; Packet Tracer does not need a restart for the origin rule itself.
 
 ### Bridge
 
