@@ -2,6 +2,30 @@
 
 All notable changes to **packet-tracer-mcp-enhanced** are documented here.
 
+## [1.0.1] - 2026-12-05
+
+### Fixed
+
+- Bridge Origin allow-list now matches the exact observed Builder-MCP
+  webview origin `pt-sm:`; lookalike origins remain rejected.
+- Rejected-origin logging is rate-limited and does not include tokens.
+
+### Added
+
+- `pt_run_show` read-only allowlisted show command with IOS device check,
+  shared push lock, 15 s timeout, 256 KiB cap, `--More--`/truncation status,
+  and secret masking enabled by default.
+
+### Changed
+
+- Documented the origin allow-list plus `pt_run_show` usage and limitations.
+- Ignore local `dev-test/` and `configs-test/` directories.
+
+### Not included
+
+- ping/traceroute via `pt_run_show`; the probe branch produced empty/partial
+  output and remains unmerged.
+
 ## [1.0.0] â€” 2026-12-05
 
 ### Added
