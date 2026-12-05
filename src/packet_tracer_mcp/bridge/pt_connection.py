@@ -113,6 +113,8 @@ class PTCommandBridge:
         self._origin_lock = threading.Lock()
         self._origin_rejection_counts: dict[str, int] = {}
         self._origin_last_log: dict[str, float] = {}
+        self._host_rejection_counts: dict[str, int] = {}
+        self._host_last_log: dict[str, float] = {}
         self._shutdown_token: str | None = None
         self._allow_queue = _env_flag("PT_MCP_ALLOW_QUEUE") if allow_queue is None else allow_queue
         self._queue_token = queue_token or os.environ.get("PT_MCP_QUEUE_TOKEN")
@@ -143,6 +145,8 @@ class PTCommandBridge:
             server_version = "pt-mcp-bridge/1.0"
 
             def do_GET(self):
+                if not self._guard_host():
+                    return
                 if not self._guard_origin():
                     return
                 path = urlsplit(self.path).path
@@ -170,6 +174,8 @@ class PTCommandBridge:
                     self._respond(404, "")
 
             def do_POST(self):
+                if not self._guard_host():
+                    return
                 if not self._guard_origin():
                     return
                 path = urlsplit(self.path).path
@@ -195,6 +201,8 @@ class PTCommandBridge:
                 self._respond(200, "queued")
 
             def do_OPTIONS(self):
+                if not self._guard_host():
+                    return
                 if not self._guard_origin():
                     return
                 self._respond(204, "")
@@ -204,6 +212,14 @@ class PTCommandBridge:
 
             def _origin(self) -> str | None:
                 return self.headers.get("Origin")
+
+            def _guard_host(self) -> bool:
+                host = self.headers.get("Host")
+                if bridge._host_allowed(host):
+                    return True
+                bridge._record_host_rejection(host)
+                self._respond(403, "host not allowed", cors=False)
+                return False
 
             def _guard_origin(self) -> bool:
                 origin = self._origin()
@@ -235,14 +251,15 @@ class PTCommandBridge:
                     self._respond(400, "invalid utf-8")
                     return None
 
-            def _respond(self, code: int, body: str) -> None:
+            def _respond(self, code: int, body: str, *, cors: bool = True) -> None:
                 payload = body.encode("utf-8")
                 self.send_response(code)
                 self.send_header("Content-Type", "text/plain; charset=utf-8")
                 self.send_header("Content-Length", str(len(payload)))
                 self.send_header("Cache-Control", "no-store")
                 self.send_header("X-Content-Type-Options", "nosniff")
-                self._cors()
+                if cors:
+                    self._cors()
                 self.end_headers()
                 if payload:
                     self.wfile.write(payload)
@@ -297,6 +314,17 @@ class PTCommandBridge:
 
     # -- request policy -------------------------------------------------
 
+    def _host_allowed(self, host: str | None) -> bool:
+        """Accept only a loopback host name with the bridge's actual port."""
+        if not host:
+            return False
+        normalized = host.strip().lower()
+        return normalized in (
+            f"127.0.0.1:{self.port}",
+            f"localhost:{self.port}",
+            f"[::1]:{self.port}",
+        )
+
     def _origin_allowed(self, origin: str | None) -> bool:
         if not origin:
             return True
@@ -328,6 +356,28 @@ class PTCommandBridge:
         if should_log:
             logger.info(
                 "Bridge rejected Origin %r (%d rejection(s) for this origin; "
+                "max 1 log/30s)",
+                display,
+                count,
+            )
+        return count, should_log
+
+    def _record_host_rejection(
+        self, host: str | None, *, now: float | None = None
+    ) -> tuple[int, bool]:
+        """Count a rejected Host and log it at INFO at most once per 30s."""
+        display = (host or "<missing>").strip()[:100]
+        moment = time.time() if now is None else now
+        with self._origin_lock:
+            count = self._host_rejection_counts.get(display, 0) + 1
+            self._host_rejection_counts[display] = count
+            last_logged = self._host_last_log.get(display)
+            should_log = last_logged is None or (moment - last_logged) >= 30.0
+            if should_log:
+                self._host_last_log[display] = moment
+        if should_log:
+            logger.info(
+                "Bridge rejected Host %r (%d rejection(s) for this host; "
                 "max 1 log/30s)",
                 display,
                 count,

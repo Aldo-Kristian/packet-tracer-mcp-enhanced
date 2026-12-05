@@ -119,6 +119,16 @@ scheme, but this has not been tested. Values such as
 uppercase `PT-SM:`, `pt-sm: ` (trailing space), and `pt-sm:.evil` are
 rejected.
 
+### Host header and DNS rebinding
+
+Every request must carry a `Host` header naming the bridge itself:
+`127.0.0.1:<port>`, `localhost:<port>`, or `[::1]:<port>`. A foreign Host, a
+mismatched port, or a missing Host (for example a raw HTTP/1.0 request)
+receives `403 host not allowed` before the Origin check and without CORS
+headers. Missing Host is rejected rather than trusted because HTTP/1.1
+clients, including Packet Tracer's webview, send it. Rejections are logged at
+most once per 30 seconds per Host value and never include tokens.
+
 ### Rejected-origin logging
 
 When an origin is rejected, the bridge logs at `INFO`:

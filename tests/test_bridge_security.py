@@ -37,6 +37,20 @@ def request(
     return status, response_headers, payload
 
 
+def request_without_host(
+    port: int, method: str, path: str
+) -> tuple[int, dict[str, str], bytes]:
+    connection = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+    connection.putrequest(method, path, skip_host=True, skip_accept_encoding=True)
+    connection.endheaders()
+    response = connection.getresponse()
+    payload = response.read()
+    response_headers = {key.lower(): value for key, value in response.getheaders()}
+    status = response.status
+    connection.close()
+    return status, response_headers, payload
+
+
 @pytest.fixture()
 def closed_bridge():
     bridge = PTCommandBridge(free_port(), allow_queue=False)
@@ -69,6 +83,119 @@ def test_status_without_origin(closed_bridge):
     assert data["host"] == "127.0.0.1"
     assert data["queue_enabled"] is False
     assert data["connected"] is False
+
+
+def test_foreign_host_is_rejected_without_cors(closed_bridge):
+    port = closed_bridge.port
+    status, headers, body = request(
+        port,
+        "GET",
+        "/status",
+        headers={"Host": f"evil.example:{port}", "Origin": "pt-sm:"},
+    )
+    assert status == 403
+    assert body == b"host not allowed"
+    assert not any(key.startswith("access-control-") for key in headers)
+
+
+def test_host_with_wrong_port_is_rejected(closed_bridge):
+    port = closed_bridge.port
+    wrong = port - 1 if port > 1 else port + 1
+    status, _, body = request(
+        port,
+        "GET",
+        "/status",
+        headers={"Host": f"127.0.0.1:{wrong}"},
+    )
+    assert status == 403
+    assert body == b"host not allowed"
+
+
+def test_loopback_hosts_with_the_bridge_port_are_accepted(closed_bridge):
+    port = closed_bridge.port
+    for host in (f"127.0.0.1:{port}", f"localhost:{port}", f"[::1]:{port}"):
+        status, _, _ = request(port, "GET", "/status", headers={"Host": host})
+        assert status == 200, host
+
+
+def test_missing_origin_with_valid_host_is_allowed(closed_bridge):
+    port = closed_bridge.port
+    status, headers, _ = request(
+        port, "GET", "/status", headers={"Host": f"127.0.0.1:{port}"}
+    )
+    assert status == 200
+    assert "access-control-allow-origin" not in headers
+
+
+def test_missing_host_is_rejected(closed_bridge):
+    status, headers, body = request_without_host(closed_bridge.port, "GET", "/status")
+    assert status == 403
+    assert body == b"host not allowed"
+    assert not any(key.startswith("access-control-") for key in headers)
+
+
+@pytest.mark.parametrize(
+    ("method", "path"),
+    [
+        ("GET", "/next"),
+        ("GET", "/ping"),
+        ("GET", "/status"),
+        ("GET", "/shutdown"),
+        ("POST", "/queue"),
+        ("OPTIONS", "/status"),
+    ],
+)
+def test_foreign_host_is_rejected_on_every_endpoint(closed_bridge, method, path):
+    port = closed_bridge.port
+    status, _, body = request(
+        port,
+        method,
+        path,
+        body=b"" if method == "POST" else None,
+        headers={"Host": f"evil.example:{port}"},
+    )
+    assert status == 403
+    assert body == b"host not allowed"
+
+
+def test_builder_origin_with_valid_host_is_allowed(closed_bridge):
+    port = closed_bridge.port
+    status, _, _ = request(
+        port,
+        "GET",
+        "/next",
+        headers={"Origin": "pt-sm:", "Host": f"127.0.0.1:{port}"},
+    )
+    assert status == 200
+
+
+def test_host_rejection_log_is_rate_limited(closed_bridge, caplog):
+    caplog.set_level(
+        logging.INFO, logger="packet_tracer_mcp.bridge.pt_connection"
+    )
+    assert closed_bridge._record_host_rejection(
+        "evil.example:1", now=1000.0
+    ) == (1, True)
+    assert closed_bridge._record_host_rejection(
+        "evil.example:1", now=1005.0
+    ) == (2, False)
+    assert closed_bridge._record_host_rejection(
+        "evil.example:1", now=1030.0
+    ) == (3, True)
+    assert closed_bridge._record_host_rejection(
+        "other.example:1", now=1031.0
+    ) == (1, True)
+
+    messages = [
+        record.getMessage()
+        for record in caplog.records
+        if "rejected Host" in record.getMessage()
+    ]
+    assert len(messages) == 3
+    assert "evil.example:1" in messages[0]
+    assert "3 rejection(s)" in messages[1]
+    assert "other.example:1" in messages[2]
+    assert "X-Bridge-Token" not in caplog.text
 
 
 def test_evil_origin_is_rejected(closed_bridge):
