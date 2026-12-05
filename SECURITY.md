@@ -215,6 +215,31 @@ Filenames are sanitized to `[A-Za-z0-9._-]`.
 The optional local UI (below) follows the same loopback, token, origin,
 dry-run, and masking rules. It is disabled by default.
 
+## Read-only show tool (`pt_run_show`)
+
+`pt_run_show` is an allowlisted read-only command surface, not a general CLI
+or JavaScript runner.
+
+- Only commands beginning with `show ` (case-insensitive) are accepted.
+  `|`, `;`, newline/CR, other control characters, commands longer than 200
+  characters, and `show tech`/`show tech-support` are rejected before any
+  bridge call. This limits CLI chaining and unbounded output.
+- The target must exist and be an IOS category. PC/server devices are refused
+  with `gunakan pt_configure_pc`.
+- It uses the same bounded precondition as startup-config push and a 15 s
+  per-command timeout, then calls `enter_command(..., "enable")`.
+- It shares the push lock with `pt_push_startup_config`. A concurrent
+  operation receives a clear `[409]` busy status.
+- Output is capped at 256 KiB. A `--More--` marker or truncation is reported
+  as `output_tidak_lengkap`, not success.
+- `mask_secrets=True` is the default and uses the existing line-based
+  password/secret/key/community masking. `mask_secrets=False` returns raw
+  output and can expose credentials in the MCP client, session transcript, or
+  logs. Use it only when required.
+- The tool does not write output to a repo file and does not call
+  `getIpcTerminalLine()` or `webview.show()`.
+- `ping` and `traceroute` are not part of this allowlist.
+
 ## Local web UI (optional)
 
 The UI is off by default. It starts only through `pt_ui_start` or the `--ui`

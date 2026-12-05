@@ -334,6 +334,7 @@ in the development workspace and are not shipped in this repository.
 | `pt_configure_pc` | PC/laptop/server IP, gateway, DNS, DHCP. |
 | `pt_save_config` | `copy running-config startup-config`. |
 | `pt_get_running_config` | Request `show running-config`. |
+| `pt_run_show` | Read-only allowlisted `show` command with masking and output cap. |
 | `pt_show_interfaces` | Request `show ip interface brief`. |
 | `pt_ping` | Request a ping. |
 | `pt_traceroute` | Request a traceroute. |
@@ -386,6 +387,37 @@ in the development workspace and are not shipped in this repository.
   hidden Builder-MCP webview. The tool never calls `webview.show()` itself.
 - Logs are written to `<log_dir>/<Device>.log` (`dev-test/logs` by default).
   Logs can contain config lines and secrets; protect them accordingly.
+- Live push throughput in PT 9.0.1 is roughly **0.5 s per line** (401 lines
+  took about 208 s in the large-output test). Prefer one device per call, not
+  an entire campus in one call; long calls risk MCP client timeouts.
+
+### Read-only show commands (`pt_run_show`)
+
+`pt_run_show(device, command, mask_secrets=True)` runs one allowlisted
+read-only command on an IOS device (router/switch/L3).
+
+- The command must start with `show ` (case-insensitive). The tool rejects
+  `|`, `;`, newline/CR, other control characters, commands longer than 200
+  characters, and `show tech`/`show tech-support`.
+- The device must exist and be IOS; PC/server is skipped with
+  `gunakan pt_configure_pc`.
+- It uses the same precondition as startup-config push (logout, `[yes/no]`,
+  `user -> enable`, bounded attempts, and `end` for stale config mode) and
+  sends through `enter_command(..., "enable")` with a 15 s timeout.
+- It shares the push lock. A concurrent push/show returns a clear `[409]`
+  busy status instead of interleaving.
+- Possible statuses: `ok`, `timeout`, `output_tidak_lengkap`, `gagal`,
+  `gagal_precondition`, `device_tidak_ada`, `bukan_ios`, `ditolak`, `sibuk`.
+- A `--More--` marker or truncation is reported as `output_tidak_lengkap`,
+  never as `ok`.
+- Output is capped at 256 KiB with an explicit marker. Live testing proved
+  **38,533 characters** complete with no `--More--` (ZZ-SW 3560-24PS with a
+  ~38 KB config). The 256 KiB cap itself has not been reached in live tests.
+- `mask_secrets=True` (default) redacts lines containing password, secret,
+  key, or community using the existing masking function. `mask_secrets=False`
+  returns raw output and can expose credentials; use it only when required.
+- `ping` and `traceroute` are not supported by this tool. Use the existing
+  `pt_ping`/`pt_traceroute` tools, which do not capture command output.
 
 ### Local UI (optional)
 
