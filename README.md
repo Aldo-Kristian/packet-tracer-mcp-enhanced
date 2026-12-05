@@ -11,6 +11,18 @@ loopback bridge defaults.
 > The original caixax code is MIT-licensed; see `LICENSE` and
 > `THIRD_PARTY_NOTICES.md`.
 
+## What is this project?
+
+This is an **MCP server for AI agents**, not a Packet Tracer replacement. It
+lets an agent create and inspect a live topology, validate it, export it, and
+push `<Device>.txt` startup-config files through a local loopback bridge.
+Packet Tracer must be open; the in-PT automation layer is a separate
+third-party extension called **PTBuilder**.
+
+Typical use: ask your MCP client to build a lab, verify the links, push a saved
+startup config to a set of IOS devices, and export a diagram/table for review.
+The server does not modify the Packet Tracer application or bypass its UI.
+
 ## What is different from the original clone?
 
 - Works with **MCP Python SDK 1.x and 2.x** (`mcp>=1,<3`) through a small
@@ -34,9 +46,8 @@ loopback bridge defaults.
 - **Pytest regression tests** for parsing, topology query errors, validation,
   exporters, config generation, and bridge security.
 - **Stdio and HTTP transports**: `stdio`, `sse`/`http`, and `streamable-http`.
-- **Bulk startup-config push**: `<Device>.txt` files can be pushed to IOS
-  devices with dry-run, explicit-mode CLI, verification, and an optional local
-  UI.
+- **Optional local UI** for bulk startup-config push, on `127.0.0.1` with a
+  per-start token.
 
 > **Peringatan / Warning:** jangan jalankan `pt_clear_topology` atau
 > `pt_fix_topology(confirm=True)` pada file `.pkt` penting atau yang dinilai.
@@ -77,6 +88,62 @@ Install steps:
 2. **Add** the downloaded `Builder-MCP.pts`
 3. Set it to **On Startup** and click **OK**
 4. Restart Packet Tracer
+
+### What is Packet Tracer Builder? (third-party)
+
+> Adapted from the upstream PTBuilder README:
+> <https://github.com/kimmknight/PTBuilder>. PTBuilder is a separate
+> third-party project by Kim Knight; it is not part of this repository.
+
+> **NEW:** Check out the cisco-pt-mcp extension: Have AI create your Packet
+> Tracer networks! Open source! <https://muhammadbalawal.github.io/cisco-pt-mcp/>
+
+Packet Tracer Builder is an extension that allows you to use JavaScript code to
+create networks. It provides a code editor window and a set of simple functions
+that can be called to create, configure, and link devices.
+
+For example:
+
+```js
+addDevice("R1","2911",100,100);
+addDevice("S1","2960-24TT",200,100);
+addDevice("PC1","PC-PT",300,100);
+addLink("R1","GigabitEthernet0/1","S1","GigabitEthernet0/1", "straight");
+addLink("S1","FastEthernet0/1","PC1","FastEthernet0", "straight");
+```
+
+Produces: [screenshot1](https://github.com/kimmknight/PTBuilder/blob/main/screenshot1.jpg)
+
+You can also use loops and other JavaScript features to automate it. For
+example, to create 10 switches:
+
+```js
+for (let n=1; n <= 10; n++) {
+    addDevice("S" + n,"2960-24TT",n * 100,100);
+}
+```
+
+Produces: [screenshot2](https://github.com/kimmknight/PTBuilder/blob/main/screenshot2.jpg)
+
+**But why???** This was dreamt up as a method to allow AI to automate the
+creation of Packet Tracer networks.
+
+**Upstream installation (original `Builder.pts`):**
+
+1. Download [Builder.pts](https://github.com/kimmknight/PTBuilder/blob/main/Builder.pts).
+2. In Packet Tracer, click **Extensions → Scripting → Configure PT Script Modules**.
+3. Click the **Add...** button and locate `Builder.pts`.
+4. Click **Start** to make PTBuilder available immediately.
+
+**Use:** once installed, open the code editor at
+**Extensions → Builder Code Editor**.
+
+**Documentation:** [PTBuilder Wiki](https://github.com/kimmknight/PTBuilder/wiki).
+
+> **For this project:** the original upstream `Builder.pts` binary does **not**
+> contain the auto-polling MCP bridge. Use `Builder-MCP.pts` from the caixax
+> fork release for live MCP automation. The upstream instructions above explain
+> what PTBuilder is; they are not the recommended MCP setup.
 
 ## Install
 
