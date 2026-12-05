@@ -26,7 +26,7 @@ All notable changes to **packet-tracer-mcp-enhanced** are documented here.
 - ping/traceroute via `pt_run_show`; the probe branch produced empty/partial
   output and remains unmerged.
 
-## [1.0.0] â€” 2026-12-05
+## [1.0.0] - 2026-12-05
 
 ### Added
 

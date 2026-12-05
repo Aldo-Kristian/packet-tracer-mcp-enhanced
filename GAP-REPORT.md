@@ -1,4 +1,4 @@
-# GAP Report â€” Packet Tracer MCP Enhanced
+# GAP Report - Packet Tracer MCP Enhanced
 
 Audit date: **2026-12-05**
 
@@ -26,11 +26,11 @@ not a GitHub fork is correct (`fork=false` in the GitHub API).
 - Seven commits, all from 2026-03-20/21 by `anthropic`/`caixax`.
 - Flat `src/` layout, 20 MCP tools, no tests, no `tests/` directory.
 - `src/bridge/pt_connection.py` explicitly says:
-  â€œBased on the approach from https://github.com/deiviidsito/mcp_packet_tracerâ€.
+  "Based on the approach from https://github.com/deiviidsito/mcp_packet_tracer".
 - This is consistent with an independent/reimplemented bridge, not a fork.
   No direct code-copy evidence was established; the bridge architecture is
   similar but files differ substantially.
-- MIT `LICENSE` copyright: â€œCopyright (c) 2024 packet-tracer-mcp contributorsâ€.
+- MIT `LICENSE` copyright: "Copyright (c) 2024 packet-tracer-mcp contributors".
 
 ### Deiviidsito/MCP_Packet_Tracer
 
@@ -147,10 +147,10 @@ Legend: **Y** = present, **P** = partial, **N** = absent.
 
 ## Architecture recommendation
 
-**Option A â€” keep the current flat service design and port features.**
+**Option A - keep the current flat service design and port features.**
 
 The existing boundary
-`MCP tools â†’ CommandQueue â†’ PTConnection â†’ PTBuilder/PT IPC` is working and
+`MCP tools -> CommandQueue -> PTConnection -> PTBuilder/PT IPC` is working and
 small. A wholesale adoption of Deiviidsito's domain/application/
 infrastructure layers would add many files, a new plan schema, and a new
 serialization format for little compatibility benefit. It would also risk
@@ -198,8 +198,8 @@ This is not a rewrite; it is a packaging and feature hardening pass.
 
 1. Whether to switch the live `C:\path\to\opencode.json` from
    `tools/packet-tracer-mcp` to the new repo. Not changed during this audit.
-2. Final copyright holder name for `LICENSE` (currently â€œpacket-tracer-mcp-
-   enhanced contributorsâ€ plus the original caixax notice).
+2. Final copyright holder name for `LICENSE` (currently "packet-tracer-mcp-
+   enhanced contributors" plus the original caixax notice).
 3. Chosen public repository name/URL and whether to publish to PyPI.
 4. Whether to add the deferred planning/config-template engine in a later
    release.

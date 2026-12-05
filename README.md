@@ -49,10 +49,10 @@ The server does not modify the Packet Tracer application or bypass its UI.
 - **Optional local UI** for bulk startup-config push, on `127.0.0.1` with a
   per-start token.
 
-> **Peringatan / Warning:** jangan jalankan `pt_clear_topology` atau
-> `pt_fix_topology(confirm=True)` pada file `.pkt` penting atau yang dinilai.
-> Selalu bekerja pada salinan/scratch file. Tool ini bisa mengubah topologi dan
-> mengirim `no shutdown` ke port yang sedang down.
+> **Warning:** Do not run `pt_clear_topology` or
+> `pt_fix_topology(confirm=True)` on an important or graded `.pkt` file.
+> Always work on a copy or scratch file. These tools can change the topology
+> and send `no shutdown` to ports that are down.
 
 ## Requirements
 
@@ -540,46 +540,46 @@ Mermaid diagram. Investigate any connected-but-down links.
 - Verify the bridge is connected with `pt_bridge_status`.
 - Do not trust empty results: a disconnected bridge returns an explicit error.
 
-## Batasan (Limitations)
+## Limitations
 
-- **Tidak ada parity penuh dengan upstream.** Ini bukan pengganti lengkap
-  `Deiviidsito/MCP_Packet_Tracer`. Fitur yang belum ada ada di Roadmap.
-- `CiscoDevice.setStartupFile()` **ditolak/tidak berefek** untuk import config
-  pada PT 9.0.1. Bulk push memakai CLI per baris, bukan API file startup.
-- `first == 0` hanya berarti perintah **diterima**. Error semantik bisa tetap
-  mengembalikan 0; verifikasi efeknya dengan `show`/running-config.
-- **Ping/traceroute lewat `pt_run_show` diuji nyata (ZZ-TEST/ZZ-R2):** ping
-  mengembalikan output kosong dan traceroute hanya parsial walau `first=0`,
-  jadi keduanya tidak didukung; hasil probe ada di branch
-  `feat/pt-run-show-ping` yang tidak digabung.
-- `erase startup-config` dan `write erase` mengembalikan `first=0` tetapi
-  **tidak menghapus** startup-config pada PT 9.0.1. Jangan bergantung pada
-  perintah erase di environment ini.
-- **Dry-run hanya memeriksa struktur/klasifikasi**, bukan validitas nilai.
-  Validasi semantik terjadi saat live push (lihat status `first`).
-- Verifier bisa memberi warning untuk quirk PT yang tidak berbahaya:
-  `vlan 10` di SW1 tidak tampil di running-config, `interface range` diekspansi
-  menjadi interface individual, dan `no shutdown` default tidak selalu tampil.
-  Saat ini warning tersebut **belum** disenyapkan otomatis.
-- **Known issue webview throttle:** setelah PT restart, webview bridge bisa
-  tersembunyi dan di-throttle QtWebEngine. Tool/UI tidak memanggil
-  `webview.show()`; recovery manual dijelaskan di bagian Known issue.
-- UI lokal hanya untuk satu user di `127.0.0.1`; token hilang saat MCP restart
-  dan UI ikut mati saat proses MCP berhenti.
-- Log push bisa berisi config/sensitive data; redaksi bersifat best-effort.
+- **No full parity with upstream.** This is not a complete replacement for
+  `Deiviidsito/MCP_Packet_Tracer`. Missing features are listed in the Roadmap.
+- `CiscoDevice.setStartupFile()` is **rejected/has no effect** for config
+  import on PT 9.0.1. Bulk push uses line-by-line CLI, not the startup-file API.
+- `first == 0` only means the command was **accepted**. Semantic errors can
+  still return 0; verify the effect with `show`/running-config.
+- **Ping/traceroute through `pt_run_show` was tested live (ZZ-TEST/ZZ-R2):**
+  ping returned empty output and traceroute was only partial even with
+  `first=0`, so neither is supported; the probe results are on the unmerged
+  `feat/pt-run-show-ping` branch.
+- `erase startup-config` and `write erase` return `first=0` but **do not
+  remove** the startup config on PT 9.0.1. Do not rely on erase commands in
+  this environment.
+- **Dry-run only checks structure/classification**, not value validity.
+  Semantic validation happens during live push (see the `first` status).
+- The verifier may warn about harmless PT quirks: `vlan 10` on SW1 does not
+  appear in running-config, `interface range` is expanded into individual
+  interfaces, and default `no shutdown` is not always shown. These warnings
+  are **not** automatically suppressed yet.
+- **Known issue: webview throttling:** after a PT restart, the bridge webview
+  can be hidden and throttled by QtWebEngine. The tool/UI does not call
+  `webview.show()`; manual recovery is described in the Known issue section.
+- The local UI is single-user on `127.0.0.1`; the token is lost when MCP
+  restarts and the UI stops when the MCP process stops.
+- Push logs can contain config/sensitive data; redaction is best-effort.
 
 ## Roadmap
 
-Belum diimplementasikan; jangan klaim sebagai fitur yang sudah ada:
+Not implemented; do not claim these as existing features:
 
-- Natural-language prompt parser/planner (setara `pt_prompt_plan`).
-- Preset library untuk skenario CCNA/CCNP.
-- Template config OSPF/VLAN/NAT/ACL.
-- Project persistence/undo dan riwayat push.
-- Aturan verifier untuk menyenyapkan quirk PT (SW1 VLAN 10, interface range,
-  `no shutdown` default) setelah diverifikasi.
-- Release publishing ke TestPyPI/PyPI setelah review dan CI stabil
-  (lihat `RELEASE.md`).
+- Natural-language prompt parser/planner (equivalent to `pt_prompt_plan`).
+- Preset library for CCNA/CCNP scenarios.
+- OSPF/VLAN/NAT/ACL config templates.
+- Project persistence/undo and push history.
+- Verifier rules to suppress PT quirks (SW1 VLAN 10, interface range, default
+  `no shutdown`) after verification.
+- Release publishing to TestPyPI/PyPI after review and stable CI (see
+  `RELEASE.md`).
 
 ## Development
 
