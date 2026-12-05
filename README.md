@@ -112,7 +112,7 @@ addLink("R1","GigabitEthernet0/1","S1","GigabitEthernet0/1", "straight");
 addLink("S1","FastEthernet0/1","PC1","FastEthernet0", "straight");
 ```
 
-Produces: [screenshot1](https://github.com/kimmknight/PTBuilder/blob/main/screenshot1.jpg)
+Produces: ![PTBuilder screenshot 1](https://raw.githubusercontent.com/kimmknight/PTBuilder/main/screenshot1.jpg)
 
 You can also use loops and other JavaScript features to automate it. For
 example, to create 10 switches:
@@ -123,7 +123,9 @@ for (let n=1; n <= 10; n++) {
 }
 ```
 
-Produces: [screenshot2](https://github.com/kimmknight/PTBuilder/blob/main/screenshot2.jpg)
+Produces: ![PTBuilder screenshot 2](https://raw.githubusercontent.com/kimmknight/PTBuilder/main/screenshot2.jpg)
+
+Screenshots are hotlinked from the upstream PTBuilder repository.
 
 **But why???** This was dreamt up as a method to allow AI to automate the
 creation of Packet Tracer networks.
