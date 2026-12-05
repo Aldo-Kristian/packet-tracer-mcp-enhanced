@@ -10,6 +10,7 @@ from pydantic import Field
 
 from ..app import AppContext, mcp
 from ..compat import Context
+from .guards import SourceKind, check_source, non_ios_rejection
 
 logger = logging.getLogger(__name__)
 
@@ -44,17 +45,24 @@ async def pt_send_commands(
     - VLAN: ['en', 'conf t', 'vlan 10', 'name Sales', 'exit']
     """
     queue = ctx.request_context.lifespan_context.queue
+    check = await check_source(queue, device_name)
+    if check.kind is SourceKind.NON_IOS:
+        return non_ios_rejection("Commands not sent", device_name, check.category)
+
     result = await queue.configure_device(device_name, commands)
 
     if result.success:
         output_lines = [f"✓ Commands sent to {device_name}:"]
+        if check.warning_line:
+            output_lines.append(check.warning_line.rstrip("\n"))
         for cmd in commands:
             output_lines.append(f"  {cmd}")
         if result.output:
             output_lines.append(f"\nOutput:\n{result.output}")
         return "\n".join(output_lines)
 
-    return f"✗ Failed to configure {device_name}: {result.error}"
+    warning = f"\n{check.warning_text}" if check.warning_text else ""
+    return f"✗ Failed to configure {device_name}: {result.error}{warning}"
 
 
 @mcp.tool()
@@ -68,12 +76,17 @@ async def pt_get_running_config(
     Executes 'show running-config' on the device and returns the output.
     """
     queue = ctx.request_context.lifespan_context.queue
+    check = await check_source(queue, device_name)
+    if check.kind is SourceKind.NON_IOS:
+        return non_ios_rejection("Running config not read", device_name, check.category)
+
     result = await queue.configure_device(device_name, ["show running-config"])
 
     if result.success:
         output = result.output or "(no output returned — PT may need more time)"
-        return f"Running config for {device_name}:\n\n{output}"
-    return f"✗ Failed to get config for {device_name}: {result.error}"
+        return f"Running config for {device_name}:\n\n{check.warning_line}{output}"
+    warning = f"\n{check.warning_text}" if check.warning_text else ""
+    return f"✗ Failed to get config for {device_name}: {result.error}{warning}"
 
 
 @mcp.tool()
@@ -87,11 +100,19 @@ async def pt_save_config(
     Equivalent to 'copy running-config startup-config'.
     """
     queue = ctx.request_context.lifespan_context.queue
+    check = await check_source(queue, device_name)
+    if check.kind is SourceKind.NON_IOS:
+        return non_ios_rejection("Configuration not saved", device_name, check.category)
+
     result = await queue.save_config(device_name)
 
     if result.success:
-        return f"✓ Configuration saved on {device_name}"
-    return f"✗ Failed to save config on {device_name}: {result.error}"
+        text = f"✓ Configuration saved on {device_name}"
+        if check.warning_text:
+            text += f"\n{check.warning_text}"
+        return text
+    warning = f"\n{check.warning_text}" if check.warning_text else ""
+    return f"✗ Failed to save config on {device_name}: {result.error}{warning}"
 
 
 @mcp.tool()
@@ -140,6 +161,13 @@ async def pt_configure_ip(
     Convenience shortcut — equivalent to manually sending the CLI commands:
     enable → configure terminal → interface X → ip address X M → no shutdown
     """
+    queue = ctx.request_context.lifespan_context.queue
+    check = await check_source(queue, device_name)
+    if check.kind is SourceKind.NON_IOS:
+        return non_ios_rejection(
+            "Configuration not sent", device_name, check.category, pc_hint=True
+        )
+
     commands = [
         "enable",
         "configure terminal",
@@ -150,11 +178,14 @@ async def pt_configure_ip(
         commands.append("no shutdown")
     commands.append("end")
 
-    queue = ctx.request_context.lifespan_context.queue
     result = await queue.configure_device(device_name, commands)
 
     if result.success:
-        return f"✓ Configured {device_name} {interface}: {ip_address}/{subnet_mask}" + (
+        text = f"✓ Configured {device_name} {interface}: {ip_address}/{subnet_mask}" + (
             " (up)" if no_shutdown else ""
         )
-    return f"✗ Failed to configure {device_name} {interface}: {result.error}"
+        if check.warning_text:
+            text += f"\n{check.warning_text}"
+        return text
+    warning = f"\n{check.warning_text}" if check.warning_text else ""
+    return f"✗ Failed to configure {device_name} {interface}: {result.error}{warning}"

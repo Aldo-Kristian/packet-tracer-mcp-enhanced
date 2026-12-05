@@ -59,6 +59,18 @@ The HTTP bridge binds only to `127.0.0.1` (`BRIDGE_HOST`) and defaults to port
 | `POST /queue` | **disabled** | 404 by default; token required if enabled. |
 | `POST /result` | removed | No longer exposed. |
 
+### Non-IOS device guard
+
+Tools that send IOS CLI commands (`pt_ping`, `pt_traceroute`,
+`pt_show_interfaces`, `pt_send_commands`, `pt_get_running_config`,
+`pt_save_config`, and `pt_configure_ip`) read the live topology once and refuse
+a device whose category is known to be non-IOS, such as a PC, laptop, server,
+or printer. Sending a PC-PT to PTBuilder's `configureIosDevice` calls
+`device.skipBoot()` on an object without that method, raises a TypeError, and
+can stop bridge polling until the Packet Tracer dialog is closed. Known IOS
+devices work unchanged; if the category cannot be read, the tool keeps the old
+path and adds a warning. Use `pt_configure_pc` for PC addressing.
+
 ### `/queue`
 
 The MCP server enqueues commands internally (`CommandQueue`), so `/queue` is

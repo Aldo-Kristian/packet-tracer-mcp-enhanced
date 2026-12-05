@@ -17,7 +17,7 @@ from ..exporters import export_topology_text, write_export
 from ..ping_verdict import format_ping_verdict
 from ..validation import analyze_topology, format_validation_report, plan_link_fixes
 from .devices import _resolve_device_type
-from .guards import SourceKind, check_source
+from .guards import SourceKind, check_source, non_ios_rejection
 
 logger = logging.getLogger(__name__)
 
@@ -462,13 +462,18 @@ async def pt_traceroute(
     Sends 'traceroute <destination>' via the device's CLI.
     """
     queue = ctx.request_context.lifespan_context.queue
+    check = await check_source(queue, source)
+    if check.kind is SourceKind.NON_IOS:
+        return non_ios_rejection("Traceroute not sent", source, check.category)
+
     commands = ["enable", f"traceroute {destination}"]
     result = await queue.configure_device(source, commands)
 
     if result.success:
         output = result.output or "(waiting for traceroute...)"
-        return f"Traceroute from {source} to {destination}:\n{output}"
-    return f"✗ Traceroute failed: {result.error}"
+        return f"Traceroute from {source} to {destination}:\n{check.warning_line}{output}"
+    warning = f"\n{check.warning_text}" if check.warning_text else ""
+    return f"✗ Traceroute failed: {result.error}{warning}"
 
 
 @mcp.tool()
@@ -482,12 +487,17 @@ async def pt_show_interfaces(
     Executes 'show ip interface brief' to display a summary of all interfaces.
     """
     queue = ctx.request_context.lifespan_context.queue
+    check = await check_source(queue, device_name)
+    if check.kind is SourceKind.NON_IOS:
+        return non_ios_rejection("Interfaces not read", device_name, check.category)
+
     result = await queue.configure_device(device_name, ["enable", "show ip interface brief"])
 
     if result.success:
         output = result.output or "(no output — ensure device is configured)"
-        return f"Interfaces on {device_name}:\n{output}"
-    return f"✗ Failed to get interfaces for {device_name}: {result.error}"
+        return f"Interfaces on {device_name}:\n{check.warning_line}{output}"
+    warning = f"\n{check.warning_text}" if check.warning_text else ""
+    return f"✗ Failed to get interfaces for {device_name}: {result.error}{warning}"
 
 
 # ------------------------------------------------------------------ #

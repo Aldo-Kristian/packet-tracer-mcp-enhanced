@@ -34,9 +34,14 @@ class SourceCheck:
     warning: str = ""
 
     @property
+    def warning_text(self) -> str:
+        """One warning sentence, or an empty string for a known IOS device."""
+        return f"WARNING: {self.warning}." if self.warning else ""
+
+    @property
     def warning_line(self) -> str:
         """One warning line, or an empty string for a known IOS device."""
-        return f"WARNING: {self.warning}.\n" if self.warning else ""
+        return f"{self.warning_text}\n" if self.warning_text else ""
 
 
 async def check_source(queue, source: str) -> SourceCheck:
