@@ -300,10 +300,10 @@ class PTCommandBridge:
     def _origin_allowed(self, origin: str | None) -> bool:
         if not origin:
             return True
+        if origin == "pt-sm:":
+            return True
         origin = origin.strip()
         if origin == "null":
-            return True
-        if origin == "pt-sm://net.kimknight.ptbuilder":
             return True
         if origin.startswith(("this-sm:", "file:", "qrc:")):
             return True

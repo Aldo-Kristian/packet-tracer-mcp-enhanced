@@ -171,22 +171,18 @@ def test_shutdown_with_token_stops_server():
 
 
 def test_builder_webview_origin_exact_match(closed_bridge):
-    assert closed_bridge._origin_allowed("pt-sm://net.kimknight.ptbuilder")
+    assert closed_bridge._origin_allowed("pt-sm:")
     assert closed_bridge._origin_allowed("null")
     assert closed_bridge._origin_allowed("this-sm://bridge")
     assert not closed_bridge._origin_allowed(
-        "pt-sm://net.kimknight.ptbuilder.evil"
+        "pt-sm://net.kimknight.ptbuilder"
     )
     assert not closed_bridge._origin_allowed("pt-sm://evil")
-    assert not closed_bridge._origin_allowed(
-        "pt-sm://net.kimknight.ptbuilder/x"
-    )
-    assert not closed_bridge._origin_allowed(
-        "PT-SM://NET.KIMKNIGHT.PTBUILDER"
-    )
-    assert not closed_bridge._origin_allowed(
-        "pt-sm://net.kimknight.ptbuilder:443"
-    )
+    assert not closed_bridge._origin_allowed("pt-sm:/")
+    assert not closed_bridge._origin_allowed("pt-sm:x")
+    assert not closed_bridge._origin_allowed("PT-SM:")
+    assert not closed_bridge._origin_allowed("pt-sm: ")
+    assert not closed_bridge._origin_allowed("pt-sm:.evil")
 
 
 def test_builder_origin_403_happens_before_last_poll(closed_bridge):
@@ -195,7 +191,7 @@ def test_builder_origin_403_happens_before_last_poll(closed_bridge):
         closed_bridge.port,
         "GET",
         "/next",
-        headers={"Origin": "pt-sm://net.kimknight.ptbuilder.evil"},
+        headers={"Origin": "pt-sm://evil"},
     )
     assert status == 403
     assert body == b"origin not allowed"
@@ -205,7 +201,7 @@ def test_builder_origin_403_happens_before_last_poll(closed_bridge):
         closed_bridge.port,
         "GET",
         "/next",
-        headers={"Origin": "pt-sm://net.kimknight.ptbuilder"},
+        headers={"Origin": "pt-sm:"},
     )
     assert status == 200
     assert closed_bridge.last_poll_ago is not None
