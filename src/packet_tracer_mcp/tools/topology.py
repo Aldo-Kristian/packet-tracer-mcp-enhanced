@@ -15,9 +15,9 @@ from ..bridge.script_builder import ScriptBuilder
 from ..compat import Context
 from ..exporters import export_topology_text, write_export
 from ..ping_verdict import format_ping_verdict
-from ..push_config import is_ios_category
 from ..validation import analyze_topology, format_validation_report, plan_link_fixes
 from .devices import _resolve_device_type
+from .guards import SourceKind, check_source
 
 logger = logging.getLogger(__name__)
 
@@ -411,33 +411,6 @@ def _non_ios_ping_result(source: str, destination: str, category: str) -> str:
     )
 
 
-async def _ping_source_category(queue, source: str) -> tuple[str | None, str]:
-    """Read the existing topology and return (category, warning).
-
-    No command is sent to Packet Tracer here.  A missing or unreadable category
-    keeps the old IOS-CLI behavior, with a warning, because refusing a real
-    router would be worse than the pre-existing risk.
-    """
-    try:
-        topology = await queue.get_topology()
-    except Exception as exc:
-        logger.warning("pt_ping could not read the live topology: %s", exc)
-        return None, "live topology lookup failed; using the IOS CLI path"
-    if not isinstance(topology, dict):
-        return None, "live topology is unavailable; using the IOS CLI path"
-    if topology.get("error"):
-        return None, f"live topology unavailable ({topology['error']}); using the IOS CLI path"
-
-    for device in topology.get("devices", []):
-        if str(device.get("name", "")) != source:
-            continue
-        category = str(device.get("category") or "").strip().lower()
-        if category and category != "unknown":
-            return category, ""
-        return None, f"category for '{source}' is unknown; using the IOS CLI path"
-    return None, f"source '{source}' was not found in the live topology; using the IOS CLI path"
-
-
 @mcp.tool()
 async def pt_ping(
     source: Annotated[str, Field(description="Source device name")],
@@ -456,13 +429,13 @@ async def pt_ping(
     output is never reported as a successful ping.
     """
     queue = ctx.request_context.lifespan_context.queue
-    category, warning = await _ping_source_category(queue, source)
-    if category is not None and not is_ios_category(category):
-        return _non_ios_ping_result(source, destination, category)
+    check = await check_source(queue, source)
+    if check.kind is SourceKind.NON_IOS:
+        return _non_ios_ping_result(source, destination, check.category)
 
     commands = ["enable", f"ping {destination}"]
     result = await queue.configure_device(source, commands)
-    warning_line = f"WARNING: {warning}.\n" if warning else ""
+    warning_line = check.warning_line
 
     if result.success:
         output = result.output or ""
