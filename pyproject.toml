@@ -1,0 +1,90 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "packet-tracer-mcp-enhanced"
+version = "1.0.0"
+description = "Enhanced MCP server for Cisco Packet Tracer: live topology, validation, safe bulk startup-config push, exports, and loopback hardening"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [
+    { name = "Aldo-kristian" },
+]
+keywords = [
+    "cisco",
+    "packet-tracer",
+    "mcp",
+    "network",
+    "education",
+    "startup-config",
+    "automation",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Education",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Education",
+    "Topic :: System :: Networking",
+]
+dependencies = [
+    "mcp>=1.0,<3",
+    "pydantic>=2.0",
+    "anyio>=4.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/Aldo-kristian/packet-tracer-mcp-enhanced"
+Repository = "https://github.com/Aldo-kristian/packet-tracer-mcp-enhanced"
+Issues = "https://github.com/Aldo-kristian/packet-tracer-mcp-enhanced/issues"
+Changelog = "https://github.com/Aldo-kristian/packet-tracer-mcp-enhanced/blob/main/CHANGELOG.md"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "build>=1.2",
+    "ruff>=0.6",
+    "mypy>=1.10",
+]
+
+[project.scripts]
+packet-tracer-mcp-enhanced = "packet_tracer_mcp.server:main"
+pt-mcp-enhanced = "packet_tracer_mcp.server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/packet_tracer_mcp"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "--strict-markers"
+pythonpath = ["src"]
+markers = [
+    "live: requires a running Packet Tracer instance",
+]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.11"
+warn_return_any = true
+warn_unused_configs = true
+check_untyped_defs = true
+ignore_missing_imports = true

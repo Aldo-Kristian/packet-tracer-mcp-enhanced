@@ -1,0 +1,48 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+env/
+.env
+
+# Testing and tooling
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+coverage.xml
+
+# IDE / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Generated/local configuration
+opencode.mcp.json
+exports/
+projects/.last_plan.json
+
+# Bridge tokens
+pt-mcp-bridge-*.token
+
+# Packet Tracer assets — never commit binaries
+*.pkt
+*.pka
+*.pkz
+*.pts
+*.pksz
+*.pkp

@@ -1,0 +1,13 @@
+{
+  "mcp": {
+    "packet-tracer": {
+      "type": "local",
+      "command": [
+        "C:/path/to/packet-tracer-mcp-enhanced/.venv/Scripts/python.exe",
+        "-m",
+        "packet_tracer_mcp.server"
+      ],
+      "cwd": "C:/path/to/packet-tracer-mcp-enhanced"
+    }
+  }
+}

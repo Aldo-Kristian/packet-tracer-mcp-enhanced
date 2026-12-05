@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Packet Tracer - Startup Config Push</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header>
+    <h1>Packet Tracer - Startup Config Push</h1>
+    <p class="banner warn">
+      <strong>first=0 hanya berarti perintah diterima.</strong>
+      Verifikasi efeknya dengan show command / running-config.
+    </p>
+  </header>
+
+  <section class="panel token-panel">
+    <label for="token">Token UI (<code>X-UI-Token</code>)</label>
+    <div class="row">
+      <input id="token" type="password" autocomplete="off"
+             placeholder="Tempel token dari console server / hasil pt_ui_start">
+      <button id="save-token" type="button">Simpan token</button>
+    </div>
+    <p id="token-status" class="muted">Token hanya disimpan di sessionStorage browser ini.</p>
+  </section>
+
+  <section class="panel bridge-panel">
+    <div>
+      <span class="label">Bridge:</span>
+      <span id="bridge-status" class="badge">belum dicek</span>
+      <span id="bridge-detail" class="muted"></span>
+    </div>
+    <div class="row">
+      <button id="refresh" type="button">Refresh device</button>
+    </div>
+  </section>
+
+  <section class="panel controls">
+    <label class="check">
+      <input id="dry-run" type="checkbox" checked>
+      Dry-run (default, tidak mengirim config)
+    </label>
+    <label class="check">
+      <input id="write-memory" type="checkbox">
+      write_memory (default off, hanya untuk push nyata)
+    </label>
+    <button id="push-all" type="button">Push All</button>
+  </section>
+
+  <section class="panel">
+    <div class="table-head">
+      <h2>Device</h2>
+      <span id="config-dir-label" class="muted"></span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Nama</th>
+          <th>Model / tipe</th>
+          <th>File config</th>
+          <th>Status</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody id="devices">
+        <tr><td colspan="5" class="muted">Masukkan token lalu Refresh.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="panel">
+    <h2>Hasil</h2>
+    <p class="muted">
+      Panel ini memakai output tool yang sama dengan MCP. Rahasia
+      (password/secret/key/community) disamarkan.
+    </p>
+    <pre id="result" class="result">Belum ada hasil.</pre>
+  </section>
+
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h2 id="modal-title">Konfirmasi</h2>
+      <p id="modal-text"></p>
+      <div class="modal-actions">
+        <button id="modal-cancel" type="button">Batal</button>
+        <button id="modal-confirm" type="button" class="danger">Ya, lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "timeout": {
+      "startup": 45000
+    },
+    "servers": {
+      "packet-tracer": {
+        "type": "local",
+        "command": [
+          "C:/path/to/packet-tracer-mcp-enhanced/.venv/Scripts/python.exe",
+          "-m",
+          "packet_tracer_mcp.server"
+        ],
+        "cwd": "C:/path/to/packet-tracer-mcp-enhanced",
+        "environment": {
+          "PYTHONUTF8": "1",
+          "PYTHONUNBUFFERED": "1"
+        },
+        "protocol": "legacy",
+        "codemode": true
+      }
+    }
+  }
+}
