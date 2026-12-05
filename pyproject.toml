@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "packet-tracer-mcp-enhanced"
-version = "1.0.1"
+version = "1.1.0"
 description = "Enhanced MCP server for Cisco Packet Tracer: live topology, validation, safe bulk startup-config push, exports, and loopback hardening"
 readme = "README.md"
 license = "MIT"

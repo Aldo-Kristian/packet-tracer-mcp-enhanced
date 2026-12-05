@@ -2,6 +2,44 @@
 
 All notable changes to **packet-tracer-mcp-enhanced** are documented here.
 
+## [1.1.0] - 2026-12-05
+
+### Added
+
+- Ping verdict (`ok`, `partial`, `none`, `unknown`): empty, timed-out,
+  truncated, or unparseable output is never reported as success.
+- Windows job in CI.
+- Guard helper that refuses known non-IOS source devices.
+
+### Changed
+
+- `pt_ping` output now ends with a `VERDICT` line; the "waiting for ping
+  response" text is replaced by an explicit "not confirmed" message.
+- `pt_ping`, `pt_traceroute`, `pt_show_interfaces`, `pt_send_commands`,
+  `pt_get_running_config`, `pt_save_config`, and `pt_configure_ip` refuse
+  known non-IOS devices (PC, laptop, server) before sending anything.
+  Unknown categories still send, with a warning.
+
+### Security
+
+- Bridge validates the Host header (`127.0.0.1`, `localhost`, `[::1]` with
+  the real port) on every endpoint; requests with a missing or foreign
+  Host are rejected with `403`. Origin allow-list unchanged.
+
+### Known limitations
+
+- `Builder-MCP.pts` (third-party PTBuilder fork) calls `skipBoot()` on any
+  device passed to `configureIosDevice` without a type check; on a PC it
+  raises a modal error in Packet Tracer that stops bridge polling until
+  the dialog is closed. This release prevents the server from sending
+  such requests but does not patch the extension.
+- Tools that go through the `configure_device` path (`pt_ping`,
+  `pt_show_interfaces`, `pt_get_running_config`) can return empty output;
+  ping then reports `unknown`. `pt_run_show` reads show output reliably.
+- `pt_query_topology` may report a different cable type than `pt_connect`.
+- Ping from PC-type devices is not supported.
+
+
 ## [1.0.1] - 2026-12-05
 
 ### Fixed
