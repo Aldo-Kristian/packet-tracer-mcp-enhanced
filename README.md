@@ -548,6 +548,10 @@ Mermaid diagram. Investigate any connected-but-down links.
   pada PT 9.0.1. Bulk push memakai CLI per baris, bukan API file startup.
 - `first == 0` hanya berarti perintah **diterima**. Error semantik bisa tetap
   mengembalikan 0; verifikasi efeknya dengan `show`/running-config.
+- **Ping/traceroute lewat `pt_run_show` diuji nyata (ZZ-TEST/ZZ-R2):** ping
+  mengembalikan output kosong dan traceroute hanya parsial walau `first=0`,
+  jadi keduanya tidak didukung; hasil probe ada di branch
+  `feat/pt-run-show-ping` yang tidak digabung.
 - `erase startup-config` dan `write erase` mengembalikan `first=0` tetapi
   **tidak menghapus** startup-config pada PT 9.0.1. Jangan bergantung pada
   perintah erase di environment ini.
