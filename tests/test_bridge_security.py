@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import http.client
 import json
+import logging
 import socket
 import tempfile
 from pathlib import Path
@@ -167,6 +168,88 @@ def test_shutdown_with_token_stops_server():
     finally:
         bridge.stop()
     assert not token_path.exists()
+
+
+def test_builder_webview_origin_exact_match(closed_bridge):
+    assert closed_bridge._origin_allowed("pt-sm://net.kimknight.ptbuilder")
+    assert closed_bridge._origin_allowed("null")
+    assert closed_bridge._origin_allowed("this-sm://bridge")
+    assert not closed_bridge._origin_allowed(
+        "pt-sm://net.kimknight.ptbuilder.evil"
+    )
+    assert not closed_bridge._origin_allowed("pt-sm://evil")
+    assert not closed_bridge._origin_allowed(
+        "pt-sm://net.kimknight.ptbuilder/x"
+    )
+    assert not closed_bridge._origin_allowed(
+        "PT-SM://NET.KIMKNIGHT.PTBUILDER"
+    )
+    assert not closed_bridge._origin_allowed(
+        "pt-sm://net.kimknight.ptbuilder:443"
+    )
+
+
+def test_builder_origin_403_happens_before_last_poll(closed_bridge):
+    assert closed_bridge.last_poll_ago is None
+    status, _, body = request(
+        closed_bridge.port,
+        "GET",
+        "/next",
+        headers={"Origin": "pt-sm://net.kimknight.ptbuilder.evil"},
+    )
+    assert status == 403
+    assert body == b"origin not allowed"
+    assert closed_bridge.last_poll_ago is None
+
+    status, _, _ = request(
+        closed_bridge.port,
+        "GET",
+        "/next",
+        headers={"Origin": "pt-sm://net.kimknight.ptbuilder"},
+    )
+    assert status == 200
+    assert closed_bridge.last_poll_ago is not None
+
+
+def test_null_origin_still_allowed_for_next(closed_bridge):
+    assert closed_bridge._origin_allowed("null")
+    status, _, _ = request(
+        closed_bridge.port,
+        "GET",
+        "/next",
+        headers={"Origin": "null"},
+    )
+    assert status == 200
+    assert closed_bridge.last_poll_ago is not None
+
+
+def test_origin_rejection_log_is_rate_limited(closed_bridge, caplog):
+    caplog.set_level(
+        logging.INFO, logger="packet_tracer_mcp.bridge.pt_connection"
+    )
+    assert closed_bridge._record_origin_rejection(
+        "pt-sm://evil", now=1000.0
+    ) == (1, True)
+    assert closed_bridge._record_origin_rejection(
+        "pt-sm://evil", now=1005.0
+    ) == (2, False)
+    assert closed_bridge._record_origin_rejection(
+        "pt-sm://evil", now=1030.0
+    ) == (3, True)
+    assert closed_bridge._record_origin_rejection(
+        "pt-sm://other", now=1031.0
+    ) == (1, True)
+
+    messages = [
+        record.getMessage()
+        for record in caplog.records
+        if "rejected Origin" in record.getMessage()
+    ]
+    assert len(messages) == 3
+    assert "pt-sm://evil" in messages[0]
+    assert "3 rejection(s)" in messages[1]
+    assert "pt-sm://other" in messages[2]
+    assert "X-Bridge-Token" not in caplog.text
 
 
 def test_port_conflict_is_reported_not_fatal():

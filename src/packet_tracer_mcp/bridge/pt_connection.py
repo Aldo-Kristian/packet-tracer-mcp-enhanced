@@ -110,6 +110,9 @@ class PTCommandBridge:
         self._thread = None
         self._last_poll: float = 0.0
         self._started_at = time.time()
+        self._origin_lock = threading.Lock()
+        self._origin_rejection_counts: dict[str, int] = {}
+        self._origin_last_log: dict[str, float] = {}
         self._shutdown_token: str | None = None
         self._allow_queue = _env_flag("PT_MCP_ALLOW_QUEUE") if allow_queue is None else allow_queue
         self._queue_token = queue_token or os.environ.get("PT_MCP_QUEUE_TOKEN")
@@ -203,8 +206,10 @@ class PTCommandBridge:
                 return self.headers.get("Origin")
 
             def _guard_origin(self) -> bool:
-                if bridge._origin_allowed(self._origin()):
+                origin = self._origin()
+                if bridge._origin_allowed(origin):
                     return True
+                bridge._record_origin_rejection(origin)
                 self._respond(403, "origin not allowed")
                 return False
 
@@ -298,12 +303,36 @@ class PTCommandBridge:
         origin = origin.strip()
         if origin == "null":
             return True
+        if origin == "pt-sm://net.kimknight.ptbuilder":
+            return True
         if origin.startswith(("this-sm:", "file:", "qrc:")):
             return True
         return origin in (
             f"http://127.0.0.1:{self.port}",
             f"http://localhost:{self.port}",
         )
+
+    def _record_origin_rejection(
+        self, origin: str | None, *, now: float | None = None
+    ) -> tuple[int, bool]:
+        """Count a rejected Origin and log it at INFO at most once per 30s."""
+        display = (origin or "<missing>").strip()[:100]
+        moment = time.time() if now is None else now
+        with self._origin_lock:
+            count = self._origin_rejection_counts.get(display, 0) + 1
+            self._origin_rejection_counts[display] = count
+            last_logged = self._origin_last_log.get(display)
+            should_log = last_logged is None or (moment - last_logged) >= 30.0
+            if should_log:
+                self._origin_last_log[display] = moment
+        if should_log:
+            logger.info(
+                "Bridge rejected Origin %r (%d rejection(s) for this origin; "
+                "max 1 log/30s)",
+                display,
+                count,
+            )
+        return count, should_log
 
     def _client_is_loopback(self, address: str) -> bool:
         return address in {"127.0.0.1", "::1"}
