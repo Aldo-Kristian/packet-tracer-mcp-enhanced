@@ -27,6 +27,7 @@ from .tools import (
     connections,  # noqa: F401
     devices,  # noqa: F401
     push_config,  # noqa: F401
+    run_show,  # noqa: F401
     topology,  # noqa: F401
     ui,  # noqa: F401
 )

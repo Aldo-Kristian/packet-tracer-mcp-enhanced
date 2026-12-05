@@ -36,6 +36,7 @@ def test_tool_and_prompt_catalog():
         "pt_plan_template",
         "pt_move_device",
         "pt_rename_device",
+        "pt_run_show",
     } <= tools
     assert len(tools) >= 26
 
