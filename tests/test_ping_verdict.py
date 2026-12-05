@@ -141,7 +141,7 @@ def test_pt_ping_refuses_known_non_ios_source(category):
     text = asyncio.run(pt_ping("HOST1", "192.168.1.1", ctx=_Context(queue)))
     assert queue.configure_calls == []
     assert "skipBoot" in text
-    assert "router atau switch" in text
+    assert "router or switch" in text
     assert text.endswith(
         "VERDICT: unknown (source is not an IOS device; ping not sent)"
     )

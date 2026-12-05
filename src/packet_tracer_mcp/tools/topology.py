@@ -403,10 +403,10 @@ def _non_ios_ping_result(source: str, destination: str, category: str) -> str:
     """Explain why a non-IOS source is refused instead of sending IOS CLI."""
     return (
         f"Ping from {source} to {destination}:\n"
-        f"Sumber '{source}' bukan perangkat IOS (kategori '{category}').\n"
-        "Ping dari perangkat ini belum didukung oleh jalur ini karena mengirimnya "
-        "ke CLI IOS dapat memicu error ekstensi (skipBoot) dan menghentikan polling "
-        "bridge sampai dialog ditutup; gunakan router atau switch sebagai sumber.\n"
+        f"Source '{source}' is not an IOS device (category '{category}').\n"
+        "Ping from this device is not supported by this path: sending it to the IOS CLI "
+        "can trigger the extension's skipBoot error and stop bridge polling until the "
+        "dialog is closed; use a router or switch as the source.\n"
         "VERDICT: unknown (source is not an IOS device; ping not sent)"
     )
 

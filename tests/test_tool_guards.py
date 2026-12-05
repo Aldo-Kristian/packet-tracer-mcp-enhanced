@@ -129,10 +129,10 @@ def test_non_ios_target_is_refused_without_a_command(tool_name, action, run, cat
     assert queue.save_calls == []
     assert queue.topology_calls == 1
     assert f"✗ {action}:" in text
-    assert "bukan IOS" in text
-    assert f"kategori '{category}'" in text
+    assert "is not an IOS device" in text
+    assert f"category '{category}'" in text
     assert "skipBoot" in text
-    assert "router atau switch" in text
+    assert "router or switch" in text
     assert "VERDICT" not in text
     if tool_name == "pt_configure_ip":
         assert "pt_configure_pc" in text
@@ -148,7 +148,7 @@ def test_ios_target_keeps_the_old_path_and_text(tool_name, action, run, category
     assert queue.configure_calls or queue.save_calls
     assert text.startswith(OLD_PREFIX[tool_name])
     assert "WARNING:" not in text
-    assert "bukan IOS" not in text
+    assert "is not an IOS device" not in text
 
 
 @pytest.mark.parametrize(("tool_name", "action", "run"), TOOL_CASES)

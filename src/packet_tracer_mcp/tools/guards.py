@@ -101,10 +101,11 @@ def non_ios_rejection(
     pc_hint: bool = False,
 ) -> str:
     """Build the tool-specific refusal sentence, without a ping VERDICT."""
-    hint = " (untuk konfigurasi IP PC arahkan ke pt_configure_pc)" if pc_hint else ""
+    hint = " (for PC IP configuration use pt_configure_pc)" if pc_hint else ""
     return (
-        f"✗ {action}: perangkat '{device}' bukan IOS (kategori '{category}'). "
-        "Perintah tidak dikirim karena bisa memicu error ekstensi (skipBoot) dan "
-        "menghentikan polling bridge sampai dialog ditutup; gunakan router atau switch"
+        f"✗ {action}: device '{device}' is not an IOS device (category '{category}'). "
+        "The command was not sent because sending it to the IOS CLI can trigger the "
+        "extension's skipBoot error and stop bridge polling until the dialog is closed; "
+        "use a router or switch"
         f"{hint}."
     )
