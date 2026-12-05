@@ -14,6 +14,7 @@ from ..app import AppContext, mcp
 from ..bridge.script_builder import ScriptBuilder
 from ..compat import Context
 from ..exporters import export_topology_text, write_export
+from ..ping_verdict import format_ping_verdict
 from ..validation import analyze_topology, format_validation_report, plan_link_fixes
 from .devices import _resolve_device_type
 
@@ -411,15 +412,24 @@ async def pt_ping(
 
     Sends 'ping <destination>' via the device's CLI.
     The device must be configured with an IP address on the relevant interface.
+    The reply ends with a VERDICT line; empty, timeout, truncated, or unparsed
+    output is never reported as a successful ping.
     """
     queue = ctx.request_context.lifespan_context.queue
     commands = ["enable", f"ping {destination}"]
     result = await queue.configure_device(source, commands)
 
     if result.success:
-        output = result.output or "(waiting for ping response...)"
-        return f"Ping from {source} to {destination}:\n{output}"
-    return f"✗ Ping failed: {result.error}"
+        output = result.output or ""
+        display = output or "(no ping output captured; connectivity not confirmed)"
+        return (
+            f"Ping from {source} to {destination}:\n{display}\n"
+            f"{format_ping_verdict(output)}"
+        )
+    return (
+        f"✗ Ping failed: {result.error}\n"
+        "VERDICT: unknown (ping command failed; connectivity not confirmed)"
+    )
 
 
 @mcp.tool()
