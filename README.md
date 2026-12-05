@@ -433,11 +433,17 @@ minute, so `/status` shows disconnected/slow and the UI returns 503.
 - A future `Builder-MCP.pts` change could keep the webview active so this
   manual recovery is not needed. That changes the core extension and requires
   separate approval; it is not implemented here.
-- The bridge accepts the **exact** Builder-MCP webview origin
-  `pt-sm://net.kimknight.ptbuilder` (case-sensitive, no prefix). Lookalike
-  origins are rejected with 403 before `/next` updates `last_poll_ago`.
-  Rejections are logged at `INFO` at most once per 30 seconds per origin.
-  If `/status` shows `last_poll_ago:null`, check the bridge log for
+- The bridge accepts the **exact** observed Builder-MCP webview origin
+  `pt-sm:` (case-sensitive, scheme only, no host; measured on 5 of 5
+  `GET /next` requests). This value does not distinguish one Packet Tracer
+  extension from another. Ordinary browser pages should not be able to load
+  the `pt-sm:` scheme, but this is untested. Lookalike values such as
+  `pt-sm://net.kimknight.ptbuilder`, `pt-sm://evil`, `pt-sm:/`, `pt-sm:x`,
+  `PT-SM:`, `pt-sm: ` (trailing space), and `pt-sm:.evil` are rejected with
+  403 before `/next` updates `last_poll_ago`. Rejections are logged at `INFO`
+  at most once per 30 seconds per origin. A non-browser client can forge
+  `Origin`; the allow-list only protects against browser pages. If `/status`
+  shows `last_poll_ago:null`, check the bridge log for
   `Bridge rejected Origin ...`; do not broaden the allow-list. For this
   origin-only fix, the MCP server/OpenCode must be restarted so it loads the
   new rule; Packet Tracer does not need a restart for the origin rule itself.

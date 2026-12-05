@@ -101,20 +101,23 @@ Allowed browser origins are:
 
 - `null` (file/custom-scheme webviews)
 - `this-sm:`, `file:`, `qrc:`
-- the exact Builder-MCP webview origin
-  `pt-sm://net.kimknight.ptbuilder` (case-sensitive exact match only)
+- the exact Builder-MCP webview origin `pt-sm:` (case-sensitive exact match
+  only; scheme only, no host)
 - `http://127.0.0.1:<bridge-port>` and `http://localhost:<bridge-port>`
 
 Any other `Origin` receives `403`. The bridge never emits
 `Access-Control-Allow-Origin: *`; it echoes the exact allowed origin and sends
 `Vary: Origin`.
 
-The `pt-sm://net.kimknight.ptbuilder` rule was added because the Builder-MCP
-webview loads `mcpbridge.html` from that custom scheme and its XHR to
-`/next` sends that origin. It is a **single exact equality check**, not a
-prefix rule. Lookalikes such as
-`pt-sm://net.kimknight.ptbuilder.evil`, `pt-sm://evil`, uppercase
-`PT-SM://...`, or `pt-sm://net.kimknight.ptbuilder/x` are rejected.
+The `pt-sm:` entry is based on live request capture: the Builder-MCP webview
+sent `Origin: pt-sm:` on **5 of 5** observed `GET /next` requests. It is a
+**single exact equality check**, not a prefix rule. Because the value contains
+only the scheme, it does **not** distinguish one Packet Tracer extension from
+another. Ordinary browser pages should not be able to load the `pt-sm:`
+scheme, but this has not been tested. Values such as
+`pt-sm://net.kimknight.ptbuilder`, `pt-sm://evil`, `pt-sm:/`, `pt-sm:x`,
+uppercase `PT-SM:`, `pt-sm: ` (trailing space), and `pt-sm:.evil` are
+rejected.
 
 ### Rejected-origin logging
 
@@ -131,9 +134,8 @@ is suppressed.
 ### Forged Origin caveat
 
 `Origin` is not authentication. A non-browser client can forge any header,
-including the exact Builder-MCP origin. The origin allow-list only protects
-against browser pages, CSRF, and DNS-rebinding style attacks. It does not
-replace:
+including `pt-sm:`. The origin allow-list only protects against browser pages,
+CSRF, and DNS-rebinding style attacks. It does not replace:
 
 - loopback-only binding;
 - the queue token when `/queue` is enabled;
@@ -142,10 +144,11 @@ replace:
 
 ### Residual risk: `Origin: null`
 
-`Origin: null` is allowed because some Packet Tracer custom-scheme webviews
-send it. The same value is sent by sandboxed iframes and `data:` pages, so a
-malicious page can still reach the loopback bridge while Packet Tracer and the
-MCP server are running.
+`Origin: null` remains allowed for compatibility with Packet Tracer
+custom-scheme webviews that may send it; the observed Builder-MCP bridge
+webview sent `pt-sm:`, not `null`. The same `null` value is sent by sandboxed
+iframes and `data:` pages, so a malicious page can still reach the loopback
+bridge while Packet Tracer and the MCP server are running.
 
 What it can and cannot do:
 
@@ -160,10 +163,10 @@ Mitigations:
 - Keep `/queue` disabled unless you actively need it.
 - Close Packet Tracer/the MCP server when not in use.
 - Do not browse untrusted pages while the bridge is active.
-- Do not remove `null` from the allow-list without confirming that
-  `Builder-MCP.pts` still polls. Source inspection suggests the `this-sm:`
-  origin may be sufficient, but this has not been confirmed live; removal
-  requires explicit approval and a live test.
+- Do not remove `null` from the allow-list without confirming that every
+  Packet Tracer integration you use still polls. The observed Builder-MCP
+  webview uses `pt-sm:`, but other custom-scheme webviews may send `null`;
+  removal requires explicit approval and a live test.
 
 ### Request limits
 
