@@ -58,7 +58,9 @@ The server does not modify the Packet Tracer application or bypass its UI.
 
 - Python 3.11+
 - Cisco Packet Tracer 8.x or 9.x
-- **Builder-MCP.pts** installed in Packet Tracer (auto-polling build)
+- **Builder-MCP.pts** installed in Packet Tracer (auto-polling build) with the
+  Builder webview shown via `mcpBridge.webview.show()` after each PT restart
+  (see [Packet Tracer extension](#packet-tracer-extension))
 - Any MCP client: OpenCode, Claude Code/Desktop, Cursor, Cline, etc.
 
 ### Packet Tracer extension
@@ -88,6 +90,16 @@ Install steps:
 2. **Add** the downloaded `Builder-MCP.pts`
 3. Set it to **On Startup** and click **OK**
 4. Restart Packet Tracer
+5. Open **Extensions → Builder Code Editor**, paste
+   `mcpBridge.webview.show()`, and click **Run**. Leave the Builder window
+   open. This makes the bridge webview active instead of hidden and throttled.
+6. Verify the bridge with
+   `curl http://127.0.0.1:54321/status`; wait until `connected` is `true` and
+   `last_poll_ago` stays below 2 seconds.
+
+> Step 5 is needed once after every Packet Tracer restart, not every time you
+> start OpenCode. If the Builder window is already open and `/status` is
+> healthy, do not run `show()` again.
 
 ### What is Packet Tracer Builder? (third-party)
 
@@ -457,11 +469,12 @@ hidden again. QtWebEngine throttles that hidden webview to roughly one poll per
 minute, so `/status` shows disconnected/slow and the UI returns 503.
 
 - The tool and UI **never** call `webview.show()`.
-- Operator recovery (one time, not from the tool/UI):
+- Operator recovery (one time per PT restart, not from the tool/UI):
   1. Check `/status`.
-  2. Send `mcpBridge.webview.show()` once through the existing bridge queue
-     (same recovery used in Stage 3).
-  3. Do **not** call `hide()` afterward.
+  2. In Packet Tracer, open **Extensions → Builder Code Editor**, paste
+     `mcpBridge.webview.show()`, and click **Run** (or send it once through the
+     existing bridge queue, as in Stage 3).
+  3. Leave the Builder window open. Do **not** call `hide()` afterward.
   4. Wait until `last_poll_ago < 2s` stays stable for at least 30 seconds.
   5. If it does not recover, stop and report; do not repeat blindly.
 - A future `Builder-MCP.pts` change could keep the webview active so this
@@ -516,6 +529,13 @@ Mermaid diagram. Investigate any connected-but-down links.
 ```
 
 ## Troubleshooting
+
+**Bridge disconnected after Packet Tracer restart**
+- Open **Extensions → Builder Code Editor**, run `mcpBridge.webview.show()`,
+  and leave the window open.
+- Wait until `/status` shows `connected: true` and `last_poll_ago < 2`.
+- Run it once per PT restart. Do not call `hide()` and do not repeat `show()`
+  in a loop.
 
 **`PTBuilder is not polling`**
 - Check `Extensions → Scripting → Configure PT Script Modules`; the module must
